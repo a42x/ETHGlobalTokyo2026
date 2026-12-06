@@ -7,7 +7,6 @@ interface __BaseEnv_Env {
 	RPC_URL: "https://polygon-amoy-bor-rpc.publicnode.com";
 	BENEFIT_OFFICE_ADDRESS: "0xe83485cb12bc6e6ed4a5b4b016afe119da5a55b2";
 	BENEFIT_AGE_GATE_ADDRESS: "0x70bc454c84536f05934051ba7b7bb91e3c368588";
-	AGE_VERIFIER_ADDRESS: "0x8b87ccb35a5f90f4ff963bf4b1bd6551a0aac078";
 	JPYC_ADDRESS: "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
 	CORS_ORIGINS: "https://miniapp-playground.web.app,https://miniapp-playground--*.web.app";
 	AGENT_MODEL: "claude-opus-5";
@@ -24,7 +23,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CHAIN_ID" | "RPC_URL" | "BENEFIT_OFFICE_ADDRESS" | "BENEFIT_AGE_GATE_ADDRESS" | "AGE_VERIFIER_ADDRESS" | "JPYC_ADDRESS" | "CORS_ORIGINS" | "AGENT_MODEL" | "AGENT_ONCHAIN_TOOLS">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CHAIN_ID" | "RPC_URL" | "BENEFIT_OFFICE_ADDRESS" | "BENEFIT_AGE_GATE_ADDRESS" | "JPYC_ADDRESS" | "CORS_ORIGINS" | "AGENT_MODEL" | "AGENT_ONCHAIN_TOOLS">> {}
 }
 
 // Begin runtime types
