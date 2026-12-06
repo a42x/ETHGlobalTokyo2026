@@ -1,7 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { isAddress } from "viem";
 import { parseLang, type Lang } from "./benefits";
+import { apiError } from "./errors";
 
 /**
  * LLM proxy for the agent mini-app. The browser keeps the conversation
@@ -29,7 +30,8 @@ export const AGENT_SYSTEM = `あなたはマイナウォレットの「給付金
 - ツールの結果に無いことを推測で言わない。金額や tx_hash はツールの結果の値をそのまま使う。
 - 証明の中身(proof)は扱わない。ウォレットが保持し、窓口に直接送る。
 - 生年月日・氏名・住所などの個人情報を尋ねない。
-- 1 回の返答は 3 文程度まで。Markdown の見出しや表は使わない。`;
+- 1 回の返答は 3 文程度まで。Markdown の見出しや表は使わない。
+`;
 
 export const AGENT_SYSTEM_EN = `You are the "Benefit Agent" of MynaWallet. On the user's behalf, you find the benefits they can receive right now on the Demo City benefit office site, apply for them, and carry the process through to payout. Always reply in English, briefly and politely, even if tool results or earlier messages are in Japanese. Before using a tool you may add one short sentence. If a request cannot be expressed with any of the tools, say so instead of guessing. Do not include internal or system XML tags in your replies.
 
@@ -44,7 +46,8 @@ Rules:
 - Do not state anything that is not in the tool results. Use the amount and tx_hash exactly as they appear in the tool results.
 - Do not handle the contents of the proof. The wallet keeps it and sends it directly to the office.
 - Do not ask for personal information such as date of birth, name or address.
-- Keep each reply to about 3 sentences. Do not use Markdown headings or tables.`;
+- Keep each reply to about 3 sentences. Do not use Markdown headings or tables.
+`;
 
 export const AGENT_TOOLS: Anthropic.Tool[] = [
   {
@@ -241,10 +244,6 @@ const PROMPTS: Record<Lang, Prompt> = {
     onchain: { steps: ONCHAIN_STEPS_EN, tools: ONCHAIN_TOOLS_EN },
   },
 };
-
-function apiError(c: Context, status: 400 | 413 | 502 | 503, code: string, message: string) {
-  return c.json({ error: { code, message } }, status);
-}
 
 function validMessages(value: unknown): value is Anthropic.MessageParam[] {
   return (
