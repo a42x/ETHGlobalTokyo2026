@@ -261,6 +261,7 @@ npm run verify:dry-run   # checks against Amoy with an eth_call state override; 
 cd worker
 npm ci
 npm run typecheck
+npm run lint             # repo rules, no network
 npm test                 # some tests call the public Amoy RPC
 ```
 
