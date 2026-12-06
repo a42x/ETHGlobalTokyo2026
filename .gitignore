@@ -161,3 +161,6 @@ contracts/broadcast/**/dry-run/
 
 # Wrangler local state
 .wrangler/
+
+# Verification skill evidence (scratch)
+.cursor/skills/verify-worker/evidence/
