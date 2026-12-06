@@ -13,6 +13,8 @@ import {
   type Llm,
 } from "../src/agent";
 import { createApp, type Deps } from "../src/app";
+import { ERROR_NOTES } from "../src/error-notes";
+import { API_ERROR_CODES } from "../src/errors";
 import { mockPayout } from "../src/payout";
 
 const WALLET = "0x1111111111111111111111111111111111111111";
@@ -146,7 +148,7 @@ describe("POST /agent/v1/messages", () => {
 
     it("explains every age proof error, including the -32045 reasons, in both prompts", () => {
       for (const prompt of [AGENT_SYSTEM, AGENT_SYSTEM_EN]) {
-        for (const code of ["4001", "-32041", "-32042", "-32044", "-32045", "CLAIM_ALREADY_PAID", "card_owner_mismatch", "certificate_revoked", "OPERATOR_FUNDS_LOW", "OFFICE_FUNDS_LOW", "PAYOUT_MISCONFIGURED", "PAYOUT_FAILED"]) {
+        for (const code of ["4001", "-32041", "-32042", "-32044", "-32045", "card_owner_mismatch", "certificate_revoked"]) {
           expect(prompt).toContain(code);
         }
       }
@@ -157,6 +159,21 @@ describe("POST /agent/v1/messages", () => {
       expect(AGENT_SYSTEM_EN).toContain("certificate has been revoked");
       expect(AGENT_SYSTEM).toContain("別の人のカード");
       expect(AGENT_SYSTEM).toContain("証明書が失効");
+    });
+
+    it("explains every code the Worker can return, in both languages", () => {
+      expect(Object.keys(ERROR_NOTES.ja)).toEqual([...API_ERROR_CODES]);
+      expect(Object.keys(ERROR_NOTES.en)).toEqual([...API_ERROR_CODES]);
+      for (const code of API_ERROR_CODES) {
+        const ja = ERROR_NOTES.ja[code];
+        const en = ERROR_NOTES.en[code];
+        expect(ja === null).toBe(en === null);
+        if (ja === null || en === null) continue;
+        expect(AGENT_SYSTEM).toContain(ja);
+        expect(AGENT_SYSTEM_EN).toContain(en);
+        expect(ja).toContain(code);
+        expect(en).toContain(code);
+      }
     });
   });
 });
