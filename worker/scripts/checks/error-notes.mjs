@@ -31,7 +31,10 @@ export function run() {
     if (calls !== matched.length) {
       findings.push(`${file}: pass the code to apiError() as a literal string or an error's .code, so it can be checked`);
     }
-    const add = (code) => sources.set(code, [...(sources.get(code) ?? []), file]);
+    const add = (code) => {
+      if (!sources.has(code)) sources.set(code, new Set());
+      sources.get(code).add(file);
+    };
     for (const m of matched) if (m[1]) add(m[1]);
     for (const m of text.matchAll(PAYOUT_ERROR)) add(m[1]);
   }
@@ -44,7 +47,7 @@ export function run() {
 
   for (const [code, files] of sources) {
     if (!prompt.includes(code)) {
-      findings.push(`${files.at(-1)} returns ${code}, but the agent has no sentence for it: add one to ERROR_NOTES in src/error-notes.ts`);
+      findings.push(`${[...files].at(-1)} returns ${code}, but the agent has no sentence for it: add one to ERROR_NOTES in src/error-notes.ts`);
     }
   }
 
@@ -52,7 +55,7 @@ export function run() {
   // agent talks to is the only one returning it; a tool result can carry anything else.
   const leftNull = new Set([...read("error-notes.ts").matchAll(NULL_NOTE)].map((m) => m[1]));
   for (const code of leftNull) {
-    const seen = (sources.get(code) ?? []).filter((file) => file !== AGENT_ROUTE).sort();
+    const seen = [...(sources.get(code) ?? [])].filter((file) => file !== AGENT_ROUTE).sort();
     if (seen.length > 0) {
       findings.push(`src/error-notes.ts leaves ${code} null, but ${seen.join(", ")} returns it in a tool result: write a sentence for the agent`);
     }
