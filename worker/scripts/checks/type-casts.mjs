@@ -6,11 +6,19 @@ const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "src");
 
 export const name = "no value is cast through unknown";
 
+// A cast is code, not prose. Blank comments out and keep their newlines so the
+// reported line numbers stay true to the file.
+const blankComments = (source) =>
+  source
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ""))
+    .replace(/\/\/.*$/gm, "");
+
 export function run() {
-  return readdirSync(srcDir)
+  return readdirSync(srcDir, { recursive: true })
     .filter((file) => file.endsWith(".ts"))
+    .sort()
     .flatMap((file) =>
-      readFileSync(join(srcDir, file), "utf8")
+      blankComments(readFileSync(join(srcDir, file), "utf8"))
         .split("\n")
         .flatMap((line, index) =>
           line.includes("as unknown as")
