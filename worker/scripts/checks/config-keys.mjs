@@ -13,8 +13,13 @@ export function visibleCode(source) {
   let i = 0;
   while (i < source.length) {
     const char = source[i];
-    if (char === '"' || char === "'" || char === "`") {
+    if (char === "`") {
+      const template = templateCode(source, i);
+      out += template.code;
+      i = template.end;
+    } else if (char === '"' || char === "'") {
       const end = skipString(source, i);
+      // `env["KEY"]` reads a binding through a string, so indexed literals stay.
       if (out.trimEnd().endsWith("[")) out += source.slice(i, end);
       i = end;
     } else if (source.startsWith("//", i)) {
@@ -28,6 +33,36 @@ export function visibleCode(source) {
     }
   }
   return out;
+}
+
+function templateCode(source, start) {
+  let code = "";
+  let i = start + 1;
+  while (i < source.length && source[i] !== "`") {
+    if (source[i] === "\\") {
+      i += 2;
+      continue;
+    }
+    if (!source.startsWith("${", i)) {
+      i += 1;
+      continue;
+    }
+    let depth = 1;
+    let j = i + 2;
+    while (j < source.length && depth > 0) {
+      const char = source[j];
+      if (char === '"' || char === "'" || char === "`") {
+        j = skipString(source, j);
+        continue;
+      }
+      if (char === "{") depth += 1;
+      if (char === "}") depth -= 1;
+      j += 1;
+    }
+    code += ` ${source.slice(i + 2, j - 1)} `;
+    i = j;
+  }
+  return { code, end: Math.min(i + 1, source.length) };
 }
 
 function skipString(source, start) {

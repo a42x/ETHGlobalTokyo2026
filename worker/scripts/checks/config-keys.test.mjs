@@ -78,3 +78,21 @@ test("visibleCode keeps code and drops comments and plain string literals", () =
     "const a = ; \n const b = env[\"K\"];",
   );
 });
+
+test("a binding read inside a template literal is not reported", () => {
+  const sources = ["const label = `chain ${env.READ_FROM_NESTED}`;", "const s = `${env.READ_SECRET}`;"];
+  assert.deepEqual(check({ toml, envTypes, sources }), [
+    "wrangler.toml declares UNREAD, but nothing in worker/src reads it: delete the binding, or read it",
+  ]);
+});
+
+test("a binding named only in template literal text is reported", () => {
+  const sources = ["env.READ_FROM_NESTED; env.READ_SECRET;", "const s = `using UNREAD ${1}`;"];
+  assert.deepEqual(check({ toml, envTypes, sources }), [
+    "wrangler.toml declares UNREAD, but nothing in worker/src reads it: delete the binding, or read it",
+  ]);
+});
+
+test("visibleCode keeps interpolated expressions and drops template text", () => {
+  assert.equal(visibleCode("`chain ${env.CHAIN_ID} of ${n + 1}`"), " env.CHAIN_ID  n + 1 ");
+});
