@@ -26,7 +26,7 @@ One read-only check before driving:
 
 ```sh
 curl -sS http://127.0.0.1:8899/health
-curl -sS http://127.0.0.1:8899/benefit-office/v1/benefits | head -c 120
+curl -sS http://127.0.0.1:8899/benefit-office/v1/benefits | head -c 400
 ```
 
 If `/health` is silent, the port belongs to something else or `wrangler dev` failed to boot: read its log, not the responses. `chain_id` must be `80002`.
@@ -39,7 +39,9 @@ If `/health` is silent, the port belongs to something else or `wrangler dev` fai
 .cursor/skills/verify-worker/scripts/verify.sh 8899
 ```
 
-The routes it covers, and what a correct answer looks like, are in `features/`. Each call is plain `curl`; copy them out of the script when you need one route on its own.
+It drives every route in `features/`: `/health`, `/benefits` in both languages, `POST /claims`, `GET /claims/:id`, two proof submissions (one malformed, one bound to another claim), `GET /onchain/eligibility`, `GET /claims/:id/onchain`, and `POST /agent/v1/messages` without a key. Each call is plain `curl`; copy them out of the script when you need one route on its own.
+
+The script fails instead of writing a passing-looking evidence file when `wrangler dev` never answers, when a route's status is not the one listed in `features/`, or when `POST /claims` returns no claim id.
 
 ## Evidence
 
