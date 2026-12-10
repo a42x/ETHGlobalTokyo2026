@@ -33,7 +33,7 @@ If `/health` is silent, the port belongs to something else or `wrangler dev` fai
 
 ## Drive
 
-`scripts/verify.sh [port]` does the whole run: it applies migrations, starts `wrangler dev` on the port, drives the routes below, writes the responses to `evidence/<timestamp>/02-drive.txt`, and kills only the process it started. Invocation from the repo root:
+`scripts/verify.sh [port]` does the whole run: it applies migrations, starts `wrangler dev` on the port, drives the routes listed in `features/`, writes the responses to `evidence/<timestamp>/02-drive.txt`, and kills only the process it started. Invocation from the repo root:
 
 ```sh
 .cursor/skills/verify-worker/scripts/verify.sh 8899
