@@ -5,12 +5,14 @@ import type { ApiErrorCode } from "./errors";
  * What the agent says when a tool call comes back with `error.code`.
  *
  * One entry per code, in both languages, so a new code cannot reach the user
- * unexplained. `null` means the code never reaches the agent: the wallet or the
- * proxy fails before a tool result is built.
+ * unexplained. `null` means the code never reaches the agent: only the agent
+ * route itself (src/agent.ts) answers it, so it is never a tool result.
+ * `npm run lint` fails when a code other routes return is left null.
  */
 export const ERROR_NOTES: Record<Lang, Record<ApiErrorCode, string | null>> = {
   ja: {
-    INVALID_REQUEST: null,
+    INVALID_REQUEST:
+      "INVALID_REQUEST: 送ったリクエストの benefit_id か wallet_address が足りないか不正だと伝え、値を確かめてやり直す。",
     PAYLOAD_TOO_LARGE: null,
     AGENT_UNAVAILABLE: null,
     AGENT_UPSTREAM_ERROR: null,
@@ -28,10 +30,11 @@ export const ERROR_NOTES: Record<Lang, Record<ApiErrorCode, string | null>> = {
     OFFICE_FUNDS_LOW: "OFFICE_FUNDS_LOW: 窓口の給付金 (JPYC) の残高が足りないと伝える。",
     PAYOUT_MISCONFIGURED: "PAYOUT_MISCONFIGURED: 窓口の設定に問題があり送金できないと伝える。",
     PAYOUT_FAILED: "PAYOUT_FAILED: 送金に失敗したことを message の要約とともに伝える。",
-    NOT_FOUND: null,
+    NOT_FOUND: "NOT_FOUND: そのツールはこの窓口に無いと伝え、使えるツールでやり直す。",
   },
   en: {
-    INVALID_REQUEST: null,
+    INVALID_REQUEST:
+      "INVALID_REQUEST: say the benefit_id or wallet_address in the request was missing or malformed, and retry with valid values.",
     PAYLOAD_TOO_LARGE: null,
     AGENT_UNAVAILABLE: null,
     AGENT_UPSTREAM_ERROR: null,
@@ -52,7 +55,7 @@ export const ERROR_NOTES: Record<Lang, Record<ApiErrorCode, string | null>> = {
     OFFICE_FUNDS_LOW: "OFFICE_FUNDS_LOW: say the office does not have enough JPYC left to pay the benefit.",
     PAYOUT_MISCONFIGURED: "PAYOUT_MISCONFIGURED: say the office is not set up correctly and cannot pay.",
     PAYOUT_FAILED: "PAYOUT_FAILED: say the payout failed and summarize the message.",
-    NOT_FOUND: null,
+    NOT_FOUND: "NOT_FOUND: say that tool does not exist on this office, and retry with one that does.",
   },
 };
 

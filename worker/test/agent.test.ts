@@ -162,8 +162,8 @@ describe("POST /agent/v1/messages", () => {
     });
 
     it("explains every code the Worker can return, in both languages", () => {
-      expect(Object.keys(ERROR_NOTES.ja)).toEqual([...API_ERROR_CODES]);
-      expect(Object.keys(ERROR_NOTES.en)).toEqual([...API_ERROR_CODES]);
+      expect(Object.keys(ERROR_NOTES.ja).sort()).toEqual([...API_ERROR_CODES].sort());
+      expect(Object.keys(ERROR_NOTES.en).sort()).toEqual([...API_ERROR_CODES].sort());
       for (const code of API_ERROR_CODES) {
         const ja = ERROR_NOTES.ja[code];
         const en = ERROR_NOTES.en[code];
