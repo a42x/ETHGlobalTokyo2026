@@ -4,7 +4,7 @@
 
 - `POST /benefit-office/v1/claims/:id/proof` takes a Groth16 proof plus `root_key_hash` and eight `public_inputs`.
 - The route checks the inputs against the claim before it calls the gate, then asks `BenefitAgeGate` on Amoy, then sends `BenefitOffice.claim()` from the operator key.
-- `paid` carries `tx_hash`, `amount`, `token_symbol` and `explorer_url`; `verifying` (202) means the receipt did not arrive inside `receiptWaitMs` and settles in the background.
+- `paid` carries `tx_hash`, `amount`, `token_symbol` and `explorer_url`; `verifying` (202) means the payout went out but the receipt did not arrive inside `receiptWaitMs`, so it settles in the background. A claim that is already `verifying` answers 202 too, which is what makes a second submission safe.
 - Every failure carries an `error.code` the agent explains: `INVALID_PROOF_FORMAT`, `PROOF_REJECTED`, `VERIFIER_UNAVAILABLE`, `CLAIM_EXPIRED`, `CLAIM_ALREADY_PAID`, `OPERATOR_FUNDS_LOW`, `OFFICE_FUNDS_LOW`, `PAYOUT_MISCONFIGURED`, `PAYOUT_FAILED`.
 
 ## How to get to it (user POV)

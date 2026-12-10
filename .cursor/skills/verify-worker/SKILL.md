@@ -53,8 +53,4 @@ The script fails instead of writing a passing-looking evidence file when `wrangl
 
 ## Cleanup
 
-`scripts/verify.sh` kills the `wrangler dev` it started (by PID, on exit) and leaves `worker/.wrangler/` (git-ignored local D1 state) alone. If you started `wrangler dev` by hand, kill that PID. Never kill by process name: `workerd` may belong to another project.
-
-## Helpers
-
-- `scripts/verify.sh` — the whole drive, one command, evidence included.
+`scripts/verify.sh` kills the `wrangler dev` it started (by PID, on exit) and leaves `worker/.wrangler/` (git-ignored local D1 state) alone. If you started `wrangler dev` by hand, kill that PID. Never kill by process name: `workerd` may belong to another project. Old `evidence/<timestamp>/` directories are scratch you can delete.
