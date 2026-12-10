@@ -96,3 +96,21 @@ test("a binding named only in template literal text is reported", () => {
 test("visibleCode keeps interpolated expressions and drops template text", () => {
   assert.equal(visibleCode("`chain ${env.CHAIN_ID} of ${n + 1}`"), " env.CHAIN_ID  n + 1 ");
 });
+
+test("a binding read through env[`KEY`] is not reported", () => {
+  const sources = ["env[`READ_FROM_NESTED`]; env[`READ_SECRET`];"];
+  assert.deepEqual(check({ toml, envTypes, sources }), [
+    "wrangler.toml declares UNREAD, but nothing in worker/src reads it: delete the binding, or read it",
+  ]);
+});
+
+test("a trailing comment on the [vars] header still finds the section", () => {
+  const findings = check({
+    toml: toml.replace("[vars]", "[vars] # worker vars"),
+    envTypes,
+    sources: ["env.READ_FROM_NESTED; env.READ_SECRET;"],
+  });
+  assert.deepEqual(findings, [
+    "wrangler.toml declares UNREAD, but nothing in worker/src reads it: delete the binding, or read it",
+  ]);
+});

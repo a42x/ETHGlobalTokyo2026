@@ -15,7 +15,8 @@ export function visibleCode(source) {
     const char = source[i];
     if (char === "`") {
       const template = templateCode(source, i);
-      out += template.code;
+      // `env[`KEY`]` reads a binding through the literal, so indexed literals stay whole.
+      out += out.trimEnd().endsWith("[") ? source.slice(i, template.end) : template.code;
       i = template.end;
     } else if (char === '"' || char === "'") {
       const end = skipString(source, i);
@@ -74,7 +75,7 @@ function skipString(source, start) {
 
 export function check({ toml, envTypes, sources }) {
   const findings = [];
-  const vars = toml.split(/^\[vars\]$/m)[1]?.split(/^\[/m)[0];
+  const vars = toml.split(/^\[vars\][ \t]*(?:#.*)?$/m)[1]?.split(/^\[/m)[0];
   if (vars === undefined) findings.push("wrangler.toml has no [vars] section, so its bindings cannot be checked");
 
   const bindings = [...(vars ?? "").matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => ["wrangler.toml", m[1]]);
