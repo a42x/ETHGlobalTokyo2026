@@ -6,12 +6,13 @@ const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "src");
 
 export const name = "no value is cast through unknown";
 
-// A cast is code, not prose. Blank comments out and keep their newlines so the
-// reported line numbers stay true to the file.
+// A cast is code, not prose. Blank comments out before matching, keeping their
+// newlines so the reported line numbers stay true to the file. A line comment
+// only counts when no quote precedes it, so a URL in a string cannot hide a cast.
 const blankComments = (source) =>
   source
     .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ""))
-    .replace(/\/\/.*$/gm, "");
+    .replace(/^([^"'`\n]*?)\/\/.*$/gm, "$1");
 
 export function run() {
   return readdirSync(srcDir, { recursive: true })
