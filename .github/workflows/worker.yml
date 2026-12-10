@@ -2,6 +2,7 @@ name: worker
 
 on:
   push:
+    branches: [main]
     paths: ["worker/**", ".github/workflows/worker.yml"]
   pull_request:
     paths: ["worker/**", ".github/workflows/worker.yml"]
@@ -21,4 +22,5 @@ jobs:
           cache-dependency-path: worker/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npx tsc -p test/tsconfig.json --noEmit
       - run: npm run lint
