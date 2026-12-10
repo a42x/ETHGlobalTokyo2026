@@ -17,10 +17,11 @@ curl -sS "http://127.0.0.1:8899/benefit-office/v1/onchain/eligibility?benefit_id
 curl -sS http://127.0.0.1:8899/benefit-office/v1/claims/<id>/onchain
 ```
 
-Proves it works: the first is `HTTP 200` with `amount: "500"`, `already_received: false` and `claimable` matching `funded`; the second is `HTTP 200` with `tx_hash: null` and `confirmed: false` before any payout.
+Proves it works: the first is `HTTP 200` with `amount: "500"`, `already_received: false` and `claimable` equal to `funded` when nothing has been paid yet; the second is `HTTP 200` with `tx_hash: null` and `confirmed: false` before any payout.
 
 ## Gotchas
 
 - These routes need the public Amoy RPC, so they are the slowest and the most likely to answer `502 CHAIN_UNAVAILABLE` when the network is unhappy. That is a real answer, not a bug in your change.
+- `claimable` is `funded` and not `already_received`, so it is `false` on an already-paid wallet even while `funded` stays `true`.
 - `already_received` is true on the deployed office for wallets used in the demo; use a fresh address if you want `false`.
 - The Worker only offers `check_eligibility` and `verify_payment` to the model when `AGENT_ONCHAIN_TOOLS` is `"true"`.

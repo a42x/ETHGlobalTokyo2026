@@ -46,9 +46,11 @@ call() {
   if [ -n "$data" ]; then args+=(-H 'content-type: application/json' -d "$data"); fi
   local code
   code=$(curl "${args[@]}") || { echo "curl failed: $method $path" >&2; exit 1; }
-  printf 'HTTP %s\n' "$code" >> "$out/02-drive.txt"
-  cat "$body" >> "$out/02-drive.txt"
-  echo >> "$out/02-drive.txt"
+  {
+    printf 'HTTP %s\n' "$code"
+    cat "$body"
+    echo
+  } >> "$out/02-drive.txt"
   cat "$body"
   printf '\n'
   if [ "$code" != "$want" ]; then
