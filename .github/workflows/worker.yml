@@ -2,6 +2,7 @@ name: worker
 
 on:
   push:
+    branches: [main]
     paths: ["worker/**", ".github/workflows/worker.yml"]
   pull_request:
     paths: ["worker/**", ".github/workflows/worker.yml"]
@@ -22,3 +23,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm run test:scripts
+      # `npm test` is left out on purpose: test/onchain.test.ts reads the public Amoy RPC,
+      # which is red on main as often as not. Run it locally before touching onchain.ts.
