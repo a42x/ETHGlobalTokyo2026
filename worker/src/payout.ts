@@ -12,8 +12,7 @@ import {
   type Transport,
   type WalletClient,
 } from "viem";
-import { benefitKey } from "./claim-hash";
-import type { Inputs8 } from "./verify";
+import { benefitKey, type Inputs8 } from "./claim-hash";
 
 export type PayoutRequest = {
   benefitId: string;
@@ -21,7 +20,7 @@ export type PayoutRequest = {
   nonce: Hex;
   expiresAt: number;
   proof: Hex;
-  inputs: bigint[];
+  inputs: Inputs8;
 };
 
 export interface Payout {
@@ -96,7 +95,7 @@ export function benefitOfficePayout(
         req.nonce,
         BigInt(req.expiresAt),
         req.proof,
-        req.inputs as unknown as Inputs8,
+        req.inputs,
       ] as const;
       // Simulate first so a claim that would revert is never sent.
       try {

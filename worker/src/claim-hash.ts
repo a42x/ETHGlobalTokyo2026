@@ -6,6 +6,9 @@ export const GATE_MIN_AGE = 20;
 
 const U128_MASK = (1n << 128n) - 1n;
 
+/** The eight public inputs the circuit takes, in the order it takes them. */
+export type Inputs8 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
+
 export function benefitKey(benefitId: string): Hex {
   return keccak256(toBytes(benefitId));
 }
@@ -44,7 +47,7 @@ export function publicInputs(p: {
   rootKeyHash: Hex;
   referenceTime: number;
   expiresAt: number;
-}): bigint[] {
+}): Inputs8 {
   return [
     ...split(p.claimHash),
     ...split(p.nonce),
