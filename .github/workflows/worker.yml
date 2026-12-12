@@ -3,9 +3,9 @@ name: worker
 on:
   push:
     branches: [main]
-    paths: ["worker/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", ".cursor/skills/verify-worker/**", ".github/workflows/worker.yml"]
   pull_request:
-    paths: ["worker/**", ".github/workflows/worker.yml"]
+    paths: ["worker/**", ".cursor/skills/verify-worker/**", ".github/workflows/worker.yml"]
 
 jobs:
   check:
