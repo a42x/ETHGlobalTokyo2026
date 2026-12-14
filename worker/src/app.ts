@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { bytesToHex, getAddress, isAddress, isHex, parseUnits, size, zeroAddress, type Address, type Hex } from "viem";
 import { findBenefit, listBenefits, minAgeOf, parseLang } from "./benefits";
+import type { Config } from "./config";
 import { GATE_ORDER_DURATION, GATE_MIN_AGE, computeClaimHash, publicInputs } from "./claim-hash";
 import { getClaim, insertClaim, recordPendingTxHash, compareAndSetStatus, type ClaimRow } from "./claims";
 import { agentRoutes, type Llm } from "./agent";
@@ -11,6 +12,8 @@ import { AlreadyPaidError, PayoutError, type Payout } from "./payout";
 import type { Verifier } from "./verify";
 
 export type Deps = {
+  /** Read once by parseConfig(); the routes never touch the raw environment. */
+  config: Config;
   verifier: Verifier;
   payout: Payout;
   now: () => number;
@@ -24,6 +27,7 @@ export type Deps = {
   agentOnchainTools?: boolean;
 };
 
+/** The D1 binding the routes read. Everything else comes from Config. */
 type Env = { Bindings: Cloudflare.Env };
 
 const UINT = /^(0|[1-9][0-9]*)$/;
@@ -38,24 +42,20 @@ function isBytes(value: unknown, bytes: number): value is Hex {
   return typeof value === "string" && isHex(value, { strict: true }) && size(value) === bytes;
 }
 
-function address(value: string): Address {
-  return value ? getAddress(value) : zeroAddress;
-}
-
 function explorerUrl(txHash: Hex): string {
   return `https://amoy.polygonscan.com/tx/${txHash}`;
 }
 
-function claimView(env: Cloudflare.Env, row: ClaimRow, now: number) {
+function claimView(config: Config, row: ClaimRow, now: number) {
   const expired = row.status === "pending_proof" && now >= row.expires_at;
   return {
     id: row.id,
     benefit_id: row.benefit_id,
     wallet_address: row.wallet_address,
     status: expired ? "expired" : row.status,
-    chain_id: Number(env.CHAIN_ID),
-    gate_address: address(env.BENEFIT_AGE_GATE_ADDRESS),
-    office_address: address(env.BENEFIT_OFFICE_ADDRESS),
+    chain_id: config.chainId,
+    gate_address: config.gate ?? zeroAddress,
+    office_address: config.office ?? zeroAddress,
     challenge: {
       claimHash: row.claim_hash,
       nonce: row.nonce,
@@ -75,17 +75,14 @@ export function createApp(deps: Deps) {
   app.use(
     "*",
     cors({
-      origin: (origin, c) => {
-        const allowed = (c.env as Cloudflare.Env).CORS_ORIGINS.split(",").map((s) => s.trim());
-        return allowed.some((p) => originMatches(origin, p)) ? origin : null;
-      },
+      origin: (origin) => (deps.config.corsOrigins.some((p) => originMatches(origin, p)) ? origin : null),
     }),
   );
 
   app.get("/health", (c) => c.json({ ok: true }));
 
   app.get("/benefit-office/v1/benefits", (c) =>
-    c.json({ data: { items: listBenefits(Number(c.env.CHAIN_ID), parseLang(c.req.query("lang"))) } }),
+    c.json({ data: { items: listBenefits(deps.config.chainId, parseLang(c.req.query("lang"))) } }),
   );
 
   app.post("/benefit-office/v1/claims", async (c) => {
@@ -94,7 +91,7 @@ export function createApp(deps: Deps) {
         || !isAddress(body.wallet_address)) {
       return apiError(c, 400, "INVALID_REQUEST", "benefit_id and a valid wallet_address are required");
     }
-    const chainId = Number(c.env.CHAIN_ID);
+    const chainId = deps.config.chainId;
     const benefit = findBenefit(body.benefit_id, chainId);
     if (!benefit) return apiError(c, 404, "BENEFIT_NOT_FOUND", "Benefit not found");
     if (minAgeOf(benefit) !== GATE_MIN_AGE) {
@@ -118,7 +115,7 @@ export function createApp(deps: Deps) {
       status: "pending_proof",
       claim_hash: computeClaimHash({
         chainId,
-        office: address(c.env.BENEFIT_OFFICE_ADDRESS),
+        office: deps.config.office ?? zeroAddress,
         benefitId: benefit.id,
         recipient,
         amountWei: parseUnits(benefit.amount, 18),
@@ -133,13 +130,13 @@ export function createApp(deps: Deps) {
       updated_at: now,
     };
     await insertClaim(c.env.CLAIMS, row);
-    return c.json({ data: claimView(c.env, row, now) }, 201);
+    return c.json({ data: claimView(deps.config, row, now) }, 201);
   });
 
   app.get("/benefit-office/v1/claims/:id", async (c) => {
     const row = await getClaim(c.env.CLAIMS, c.req.param("id"));
     if (!row) return apiError(c, 404, "CLAIM_NOT_FOUND", "Claim not found");
-    return c.json({ data: claimView(c.env, row, deps.now()) });
+    return c.json({ data: claimView(deps.config, row, deps.now()) });
   });
 
   // Chain reads for the agent's check_eligibility / verify_payment tools (#24).
@@ -150,7 +147,7 @@ export function createApp(deps: Deps) {
     if (!benefitId || !wallet || !isAddress(wallet)) {
       return apiError(c, 400, "INVALID_REQUEST", "benefit_id and a valid wallet_address are required");
     }
-    if (!findBenefit(benefitId, Number(c.env.CHAIN_ID))) return apiError(c, 404, "BENEFIT_NOT_FOUND", "Benefit not found");
+    if (!findBenefit(benefitId, deps.config.chainId)) return apiError(c, 404, "BENEFIT_NOT_FOUND", "Benefit not found");
     try {
       return c.json({ data: { benefit_id: benefitId, ...(await deps.onchain.eligibility(benefitId, getAddress(wallet))) } });
     } catch {
@@ -261,7 +258,7 @@ export function createApp(deps: Deps) {
       console.error("payout failed", JSON.stringify({ claim: id, code: "PAYOUT_FAILED", reason: "reverted", tx: txHash }));
       return apiError(c, 502, "PAYOUT_FAILED", `The payout transaction reverted on chain (${txHash})`);
     }
-    const benefit = findBenefit(row.benefit_id, Number(c.env.CHAIN_ID))!;
+    const benefit = findBenefit(row.benefit_id, deps.config.chainId)!;
     return c.json({
       data: {
         id,

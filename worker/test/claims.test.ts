@@ -6,6 +6,7 @@ import { publicInputs } from "../src/claim-hash";
 import { AlreadyPaidError, mockPayout, PayoutError, unconfiguredPayout } from "../src/payout";
 import type { OnchainReader } from "../src/onchain";
 import type { Verifier } from "../src/verify";
+import { testConfig } from "./config";
 
 const WALLET = "0x1111111111111111111111111111111111111111";
 const ROOT = "0xa5fad04a2d6cbb52ce03a55106a6e23be4fa4a771bb0bf81401833afc410b15e";
@@ -15,6 +16,7 @@ const acceptVerifier: Verifier = { verifyClaimAge: async () => true };
 function setup(overrides: Partial<Deps> = {}) {
   let clock = 1_790_000_000;
   const app = createApp({
+    config: testConfig,
     verifier: acceptVerifier,
     payout: mockPayout,
     now: () => clock,

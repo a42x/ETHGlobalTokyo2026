@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createPublicClient, createWalletClient, defineChain, getAddress, http, isHex, size } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { createApp, type Deps } from "./app";
+import { parseConfig } from "./config";
 import { onchainReader } from "./onchain";
 import { benefitOfficePayout, unconfiguredPayout, type Payout } from "./payout";
 import { gateVerifier, type Verifier } from "./verify";
@@ -18,9 +19,10 @@ function llmFor(apiKey: string) {
 }
 
 function deps(env: Cloudflare.Env): Deps {
+  const config = parseConfig(env);
   const chain = defineChain({
-    id: Number(env.CHAIN_ID),
-    name: `chain ${env.CHAIN_ID}`,
+    id: config.chainId,
+    name: `chain ${config.chainId}`,
     nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
     rpcUrls: { default: { http: [env.RPC_URL] } },
   });
@@ -29,29 +31,25 @@ function deps(env: Cloudflare.Env): Deps {
 
   let payout: Payout;
   const key = env.OPERATOR_PRIVATE_KEY;
-  if (!env.BENEFIT_OFFICE_ADDRESS) {
+  if (!config.office) {
     payout = unconfiguredPayout("BENEFIT_OFFICE_ADDRESS is not set");
   } else if (!key || !isHex(key, { strict: true }) || size(key) !== 32) {
     payout = unconfiguredPayout("OPERATOR_PRIVATE_KEY is not a 32-byte hex secret");
   } else {
     const wallet = createWalletClient({ account: privateKeyToAccount(key), chain, transport: http(env.RPC_URL) });
-    payout = benefitOfficePayout(client, wallet, getAddress(env.BENEFIT_OFFICE_ADDRESS));
+    payout = benefitOfficePayout(client, wallet, config.office);
   }
 
   return {
-    verifier: env.BENEFIT_AGE_GATE_ADDRESS
-      ? gateVerifier(client, getAddress(env.BENEFIT_AGE_GATE_ADDRESS))
-      : unconfiguredVerifier,
+    config,
+    verifier: config.gate ? gateVerifier(client, config.gate) : unconfiguredVerifier,
     payout,
     now: () => Math.floor(Date.now() / 1000),
     receiptWaitMs: 8000,
     llm: env.ANTHROPIC_API_KEY ? llmFor(env.ANTHROPIC_API_KEY) : null,
     agentModel: env.AGENT_MODEL,
-    onchain: env.BENEFIT_OFFICE_ADDRESS
-      ? onchainReader(client, chain.id, getAddress(env.BENEFIT_OFFICE_ADDRESS), getAddress(env.JPYC_ADDRESS))
-      : undefined,
-    // wrangler types the var as the literal in wrangler.toml; compare it as a string.
-    agentOnchainTools: (env.AGENT_ONCHAIN_TOOLS as string) === "true",
+    onchain: config.office ? onchainReader(client, config.chainId, config.office, config.token) : undefined,
+    agentOnchainTools: String(env.AGENT_ONCHAIN_TOOLS) === "true",
   };
 }
 

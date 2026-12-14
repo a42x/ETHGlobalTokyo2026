@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { findBenefit, listBenefits } from "../src/benefits";
 import { mockPayout } from "../src/payout";
+import { testConfig } from "./config";
 
 const app = createApp({
+  config: testConfig,
   verifier: { verifyClaimAge: async () => true },
   payout: mockPayout,
   now: () => 1_790_000_000,
