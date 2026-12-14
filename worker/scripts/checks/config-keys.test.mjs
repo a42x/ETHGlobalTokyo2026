@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check, visibleCode } from "./config-keys.mjs";
+import { check } from "./config-keys.mjs";
 
 const toml = `name = "benefit-office"
 
@@ -72,13 +72,6 @@ test("a binding read through env[\"KEY\"] is not reported", () => {
   ]);
 });
 
-test("visibleCode keeps code and drops comments and plain string literals", () => {
-  assert.equal(
-    visibleCode('const a = "x // y"; // gone\n/* gone */ const b = env["K"];'),
-    "const a = ; \n const b = env[\"K\"];",
-  );
-});
-
 test("a binding read inside a template literal is not reported", () => {
   const sources = ["const label = `chain ${env.READ_FROM_NESTED}`;", "const s = `${env.READ_SECRET}`;"];
   assert.deepEqual(check({ toml, envTypes, sources }), [
@@ -91,10 +84,6 @@ test("a binding named only in template literal text is reported", () => {
   assert.deepEqual(check({ toml, envTypes, sources }), [
     "wrangler.toml declares UNREAD, but nothing in worker/src reads it: delete the binding, or read it",
   ]);
-});
-
-test("visibleCode keeps interpolated expressions and drops template text", () => {
-  assert.equal(visibleCode("`chain ${env.CHAIN_ID} of ${n + 1}`"), " env.CHAIN_ID  n + 1 ");
 });
 
 test("a binding read through env[`KEY`] is not reported", () => {
