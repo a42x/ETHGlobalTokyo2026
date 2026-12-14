@@ -1,13 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const src = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "src");
-// A tree from before error-notes.ts existed still has to produce findings, not a stack trace.
-const read = (file) => {
-  const path = join(src, file);
-  return existsSync(path) ? readFileSync(path, "utf8") : "";
-};
+import { readSources, withoutComments } from "./source.mjs";
 
 export const name = "every API error code is explained to the agent";
 
@@ -20,32 +11,40 @@ const CALL_WITH_CODE = /apiError\(\s*c\s*,\s*[^,]+,\s*(?:"([A-Z_]+)"|([a-zA-Z_$]
 const PAYOUT_ERROR = /new PayoutError\(\s*"([A-Z_]+)"/g;
 const NULL_NOTE = /^\s*([A-Z_]+):\s*null\b/gm;
 
-export function run() {
-  const findings = [];
-  const sources = new Map();
+/** A tree from before error-notes.ts existed still has to produce findings, not a stack trace. */
+const read = (sources, file) => withoutComments(sources.get(file) ?? "");
 
-  for (const file of readdirSync(src).filter((f) => f.endsWith(".ts") && f !== "errors.ts")) {
-    const text = read(file);
-    const calls = text.match(CALL)?.length ?? 0;
+export function run(sources = readSources()) {
+  const findings = [];
+  const calls = new Map();
+  const returned = new Map();
+
+  for (const [file, text] of sources) {
+    if (file === "errors.ts") continue;
+    calls.set(file, withoutComments(text));
+  }
+
+  for (const [file, text] of calls) {
+    const found = text.match(CALL)?.length ?? 0;
     const matched = [...text.matchAll(CALL_WITH_CODE)];
-    if (calls !== matched.length) {
+    if (found !== matched.length) {
       findings.push(`${file}: pass the code to apiError() as a literal string or an error's .code, so it can be checked`);
     }
     const add = (code) => {
-      if (!sources.has(code)) sources.set(code, new Set());
-      sources.get(code).add(file);
+      if (!returned.has(code)) returned.set(code, new Set());
+      returned.get(code).add(file);
     };
     for (const m of matched) if (m[1]) add(m[1]);
     for (const m of text.matchAll(PAYOUT_ERROR)) add(m[1]);
   }
 
-  const prompt = PROMPT_FILES.map(read)
+  const prompt = PROMPT_FILES.map((file) => read(sources, file))
     .join("\n")
     .split("\n")
     .filter((line) => !line.includes("apiError("))
     .join("\n");
 
-  for (const [code, files] of sources) {
+  for (const [code, files] of returned) {
     if (!prompt.includes(code)) {
       findings.push(`${[...files].at(-1)} returns ${code}, but the agent has no sentence for it: add one to ERROR_NOTES in src/error-notes.ts`);
     }
@@ -53,9 +52,9 @@ export function run() {
 
   // `CODE: null` claims the agent never sees the code. That holds only while the route the
   // agent talks to is the only one returning it; a tool result can carry anything else.
-  const leftNull = new Set([...read("error-notes.ts").matchAll(NULL_NOTE)].map((m) => m[1]));
+  const leftNull = new Set([...read(sources, "error-notes.ts").matchAll(NULL_NOTE)].map((m) => m[1]));
   for (const code of leftNull) {
-    const seen = [...(sources.get(code) ?? [])].filter((file) => file !== AGENT_ROUTE).sort();
+    const seen = [...(returned.get(code) ?? [])].filter((file) => file !== AGENT_ROUTE).sort();
     if (seen.length > 0) {
       findings.push(`src/error-notes.ts leaves ${code} null, but ${seen.join(", ")} returns it in a tool result: write a sentence for the agent`);
     }
