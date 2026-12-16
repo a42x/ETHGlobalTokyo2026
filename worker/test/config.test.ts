@@ -22,9 +22,12 @@ describe("parseConfig", () => {
   });
 
   it("reads an unset address as null instead of the zero address", () => {
-    const config = parseConfig(source({ BENEFIT_OFFICE_ADDRESS: "", BENEFIT_AGE_GATE_ADDRESS: "" }));
+    const config = parseConfig(
+      source({ BENEFIT_OFFICE_ADDRESS: "", BENEFIT_AGE_GATE_ADDRESS: "", JPYC_ADDRESS: "" }),
+    );
     expect(config.office).toBeNull();
     expect(config.gate).toBeNull();
+    expect(config.token).toBeNull();
   });
 
   it("trims the CORS origins and drops empty ones", () => {

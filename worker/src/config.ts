@@ -12,7 +12,7 @@ export type Config = {
   /** null when the office is not configured; the routes then report the zero address. */
   office: Address | null;
   gate: Address | null;
-  token: Address;
+  token: Address | null;
   corsOrigins: string[];
 };
 
@@ -32,7 +32,7 @@ export function parseConfig(env: ConfigSource): Config {
     chainId: Number(env.CHAIN_ID),
     office: optionalAddress(env.BENEFIT_OFFICE_ADDRESS),
     gate: optionalAddress(env.BENEFIT_AGE_GATE_ADDRESS),
-    token: getAddress(env.JPYC_ADDRESS),
+    token: optionalAddress(env.JPYC_ADDRESS),
     corsOrigins: env.CORS_ORIGINS.split(",")
       .map((origin) => origin.trim())
       .filter(Boolean),

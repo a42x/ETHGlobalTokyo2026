@@ -48,7 +48,10 @@ function deps(env: Cloudflare.Env): Deps {
     receiptWaitMs: 8000,
     llm: env.ANTHROPIC_API_KEY ? llmFor(env.ANTHROPIC_API_KEY) : null,
     agentModel: env.AGENT_MODEL,
-    onchain: config.office ? onchainReader(client, config.chainId, config.office, config.token) : undefined,
+    onchain:
+      config.office && config.token
+        ? onchainReader(client, config.chainId, config.office, config.token)
+        : undefined,
     agentOnchainTools: String(env.AGENT_ONCHAIN_TOOLS) === "true",
   };
 }
