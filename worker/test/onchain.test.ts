@@ -27,14 +27,24 @@ function node(state: State) {
   return custom({
     async request({ method, params }: { method: string; params?: unknown }) {
       if (method === "eth_call") {
-        const [{ data }] = params as [{ data: Hex }];
+        const [{ to, data }] = params as [{ to: Address; data: Hex }];
         const selector = data.slice(0, 10);
-        if (selector === AMOUNT) return encodeAbiParameters(UINT, [state.amount]);
-        if (selector === PAID) return encodeAbiParameters([{ type: "bool" }], [state.paid]);
-        if (selector === BALANCE) return encodeAbiParameters(UINT, [state.balance]);
+        const target = getAddress(to);
+        if (selector === AMOUNT || selector === PAID) {
+          if (target !== getAddress(OFFICE)) throw new Error(`eth_call to ${to}, expected the office`);
+          return selector === AMOUNT
+            ? encodeAbiParameters(UINT, [state.amount])
+            : encodeAbiParameters([{ type: "bool" }], [state.paid]);
+        }
+        if (selector === BALANCE) {
+          if (target !== JPYC) throw new Error(`eth_call to ${to}, expected the token`);
+          return encodeAbiParameters(UINT, [state.balance]);
+        }
         throw new Error(`unexpected eth_call ${selector}`);
       }
       if (method === "eth_getTransactionReceipt" && state.receipt) {
+        const [hash] = params as [Hex];
+        if (hash !== TX) throw new Error(`eth_getTransactionReceipt for ${hash}, expected ${TX}`);
         return {
           transactionHash: TX,
           transactionIndex: "0x0",
