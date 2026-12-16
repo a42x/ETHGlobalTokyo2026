@@ -16,11 +16,13 @@ import { createApp, type Deps } from "../src/app";
 import { ERROR_NOTES } from "../src/error-notes";
 import { API_ERROR_CODES } from "../src/errors";
 import { mockPayout } from "../src/payout";
+import { testConfig } from "./config";
 
 const WALLET = "0x1111111111111111111111111111111111111111";
 
 function setup(llm: Llm | null, extra: Partial<Deps> = {}) {
   const deps: Deps = {
+    config: testConfig,
     verifier: { verifyClaimAge: async () => true },
     payout: mockPayout,
     now: () => 1_790_000_000,
