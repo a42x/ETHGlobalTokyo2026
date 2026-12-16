@@ -263,8 +263,7 @@ npm ci
 npm run typecheck
 npm run lint             # repo rules, no network
 npm run test:scripts     # tests for the repo rules, no network
-npm run test:ci          # the same tests, without the ones that call the public Amoy RPC
-npm test                 # some tests call the public Amoy RPC
+npm test                 # verify.test.ts calls the public Amoy RPC; onchain.test.ts does not
 ```
 
 To run it locally, create `worker/.dev.vars` (git-ignored) with `ANTHROPIC_API_KEY` and `OPERATOR_PRIVATE_KEY`, then:

@@ -11,8 +11,7 @@
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply benefit-office --local",
     "db:migrate:remote": "wrangler d1 migrations apply benefit-office --remote",
-    "test": "vitest run",
-    "test:ci": "vitest run --exclude test/onchain.test.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
