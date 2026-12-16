@@ -13,6 +13,20 @@ test("a route that reads a var the config already parsed is reported", () => {
   ]);
 });
 
+test("a route that reads a parsed var through env[\"KEY\"] is reported", () => {
+  const routes = [["app.ts", 'const chainId = Number(env["CHAIN_ID"]);']];
+  assert.deepEqual(check({ config, routes }), [
+    "src/app.ts reads env.CHAIN_ID; parseConfig() in src/config.ts already did: take Config instead",
+  ]);
+});
+
+test("a route that reads a parsed var through env[`KEY`] is reported", () => {
+  const routes = [["app.ts", "const chainId = Number(env[`CHAIN_ID`]);"]];
+  assert.deepEqual(check({ config, routes }), [
+    "src/app.ts reads env.CHAIN_ID; parseConfig() in src/config.ts already did: take Config instead",
+  ]);
+});
+
 test("a route that reads a secret the config does not parse is not reported", () => {
   const routes = [["index.ts", "llm: env.ANTHROPIC_API_KEY ? llmFor(env.ANTHROPIC_API_KEY) : null"]];
   assert.deepEqual(check({ config, routes }), []);
