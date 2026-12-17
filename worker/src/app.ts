@@ -1,11 +1,11 @@
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { cors } from "hono/cors";
-import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { bytesToHex, getAddress, isAddress, isHex, parseUnits, size, zeroAddress, type Address, type Hex } from "viem";
 import { findBenefit, listBenefits, minAgeOf, parseLang } from "./benefits";
 import { GATE_ORDER_DURATION, GATE_MIN_AGE, computeClaimHash, publicInputs } from "./claim-hash";
 import { getClaim, insertClaim, recordPendingTxHash, compareAndSetStatus, type ClaimRow } from "./claims";
 import { agentRoutes, type Llm } from "./agent";
+import { apiError } from "./errors";
 import type { OnchainReader } from "./onchain";
 import { AlreadyPaidError, PayoutError, type Payout } from "./payout";
 import type { Verifier } from "./verify";
@@ -32,10 +32,6 @@ function originMatches(origin: string, pattern: string): boolean {
   if (!pattern.includes("*")) return origin === pattern;
   const [prefix, suffix] = pattern.split("*");
   return origin.startsWith(prefix) && origin.endsWith(suffix) && origin.length > prefix.length + suffix.length;
-}
-
-function apiError(c: Context, status: ContentfulStatusCode, code: string, message: string) {
-  return c.json({ error: { code, message } }, status);
 }
 
 function isBytes(value: unknown, bytes: number): value is Hex {

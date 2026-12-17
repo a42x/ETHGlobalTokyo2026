@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const dir = join(dirname(fileURLToPath(import.meta.url)), "checks");
 
 let failed = 0;
-for (const file of readdirSync(dir).filter((f) => f.endsWith(".mjs")).sort()) {
+for (const file of readdirSync(dir).filter((f) => f.endsWith(".mjs") && !f.endsWith(".test.mjs")).sort()) {
   const check = await import(pathToFileURL(join(dir, file)).href);
   const findings = check.run();
   if (findings.length === 0) {

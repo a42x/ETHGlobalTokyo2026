@@ -12,6 +12,8 @@ export default defineConfig({
     })),
   ],
   test: {
+    // scripts/ holds the node-only repo checks; they have their own `npm run test:scripts`.
+    exclude: ["**/node_modules/**", "**/dist/**", "scripts/**"],
     setupFiles: ["./test/apply-migrations.ts"],
   },
 });
