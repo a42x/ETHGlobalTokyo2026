@@ -1,11 +1,12 @@
 import { BaseError, ContractFunctionRevertedError, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import type { Inputs8 } from "./claim-hash";
 
 export type AgeCheck = {
   claimHash: Hex;
   nonce: Hex;
   expiresAt: number;
   proof: Hex;
-  inputs: bigint[];
+  inputs: Inputs8;
 };
 
 export interface Verifier {
@@ -20,8 +21,6 @@ const GATE_ABI = parseAbi([
   "function verifyClaimAge(bytes32 claimHash, bytes32 nonce, uint256 expiresAt, bytes proof, uint256[8] inputs) external view returns (bool)",
 ]);
 
-export type Inputs8 = readonly [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
-
 // BenefitAgeGate also checks the claim binding, the time window and the root key.
 // It returns false for a rejected proof, so a revert here is a fault, not a verdict.
 export function gateVerifier(client: PublicClient, address: Address, blockOverrides?: { time: bigint }): Verifier {
@@ -31,7 +30,7 @@ export function gateVerifier(client: PublicClient, address: Address, blockOverri
         address,
         abi: GATE_ABI,
         functionName: "verifyClaimAge",
-        args: [check.claimHash, check.nonce, BigInt(check.expiresAt), check.proof, check.inputs as unknown as Inputs8],
+        args: [check.claimHash, check.nonce, BigInt(check.expiresAt), check.proof, check.inputs],
         blockOverrides,
       }),
   };
@@ -45,7 +44,7 @@ export function groth16Verifier(client: PublicClient, address: Address): Verifie
           address,
           abi: VERIFIER_ABI,
           functionName: "verifyProof",
-          args: [check.proof, check.inputs as unknown as Inputs8],
+          args: [check.proof, check.inputs],
         });
         return true;
       } catch (err) {

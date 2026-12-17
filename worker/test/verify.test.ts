@@ -1,5 +1,6 @@
 import { createPublicClient, http } from "viem";
 import { describe, expect, it } from "vitest";
+import type { Inputs8 } from "../src/claim-hash";
 import { gateVerifier, groth16Verifier } from "../src/verify";
 import proofHex from "./fixtures/proof.hex?raw";
 import secondProofHex from "./fixtures/second-proof.hex?raw";
@@ -11,7 +12,18 @@ const AMOY_RPC = "https://polygon-amoy-bor-rpc.publicnode.com";
 
 const proof = proofHex.trim() as `0x${string}`;
 const secondProof = secondProofHex.trim() as `0x${string}`;
-const inputs = inputsTxt.trim().split(/\s+/).map(BigInt);
+
+// fixtures/inputs.txt holds exactly the eight public inputs of the fixture proof.
+function parseInputs(text: string): Inputs8 {
+  const values = text.trim().split(/\s+/).map(BigInt);
+  if (values.length !== 8) {
+    throw new Error(`test/fixtures/inputs.txt has ${values.length} values, expected 8`);
+  }
+  const [a, b, c, d, e, f, g, h] = values;
+  return [a, b, c, d, e, f, g, h];
+}
+
+const inputs = parseInputs(inputsTxt);
 
 function flipByte(hex: `0x${string}`): `0x${string}` {
   const byte = parseInt(hex.slice(2, 4), 16) ^ 1;
@@ -25,7 +37,7 @@ function verifierAt(rpcUrl: string) {
 
 const ZERO_HASH = `0x${"00".repeat(32)}` as `0x${string}`;
 
-const check = (overrides: Partial<{ proof: `0x${string}`; inputs: bigint[] }> = {}) => ({
+const check = (overrides: Partial<{ proof: `0x${string}`; inputs: Inputs8 }> = {}) => ({
   claimHash: ZERO_HASH,
   nonce: ZERO_HASH,
   expiresAt: 0,
@@ -47,8 +59,8 @@ describe("groth16Verifier against the real Amoy deployment", () => {
   });
 
   it("rejects a proof whose public input was incremented", async () => {
-    const tampered = inputs.slice();
-    tampered[0] = tampered[0] + 1n;
+    const [a, b, c, d, e, f, g, h] = inputs;
+    const tampered: Inputs8 = [a + 1n, b, c, d, e, f, g, h];
     expect(await verifierAt(AMOY_RPC).verifyClaimAge(check({ inputs: tampered }))).toBe(false);
   });
 

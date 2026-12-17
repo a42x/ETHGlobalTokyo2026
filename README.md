@@ -261,6 +261,7 @@ npm run verify:dry-run   # checks against Amoy with an eth_call state override; 
 cd worker
 npm ci
 npm run typecheck
+npm run typecheck:test  # the tests compile under test/tsconfig.json
 npm run lint             # repo rules, no network
 npm run test:scripts     # tests for the repo rules, no network
 npm run test:ci          # the same tests, without the ones that call the public Amoy RPC
