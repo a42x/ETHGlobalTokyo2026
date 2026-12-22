@@ -41,7 +41,7 @@ If `/health` is silent, the port belongs to something else or `wrangler dev` fai
 
 It drives every route in `features/`: `/health`, `/benefits` in both languages, `POST /claims`, `GET /claims/:id`, two proof submissions (one malformed, one bound to another claim), `GET /onchain/eligibility`, `GET /claims/:id/onchain`, and `POST /agent/v1/messages` without a key. Each call is plain `curl`; copy them out of the script when you need one route on its own.
 
-The script fails instead of writing a passing-looking evidence file when `wrangler dev` never answers, when a route's status is not the one listed in `features/`, or when `POST /claims` returns no claim id.
+The script fails instead of writing a passing-looking evidence file when `wrangler dev` never answers, when a route's status is not the one listed in `features/`, when a response body stops matching what `features/` says it proves, or when `POST /claims` returns no claim id.
 
 ## Evidence
 
