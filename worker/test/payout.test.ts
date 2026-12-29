@@ -4,6 +4,7 @@ import {
   custom,
   decodeFunctionData,
   defineChain,
+  getAddress,
   keccak256,
   parseAbi,
   parseTransaction,
@@ -30,20 +31,32 @@ const req: PayoutRequest = {
   inputs: [1n, 2n, 3n, 4n, 5n, 6n, 1_790_000_000n, 1_790_000_900n],
 };
 
-// A fake Amoy node: eth_call either succeeds or reverts with `revertData`;
+// A fake Amoy node: eth_call must simulate claim() on the office with the request's
+// arguments, and either succeeds or reverts with `revertData`;
 // eth_sendRawTransaction fails with `sendError` when given.
 function fakeNode(revertData?: Hex, sendError?: string) {
   const methods: string[] = [];
   const sent: Hex[] = [];
+  const expected = JSON.stringify(
+    [benefitKey(req.benefitId), req.recipient, req.nonce, BigInt(req.expiresAt), req.proof, req.inputs],
+    (_, value) => (typeof value === "bigint" ? value.toString() : value),
+  );
   const transport = custom({
     async request({ method, params }) {
       methods.push(method);
       switch (method) {
         case "eth_chainId":
           return "0x13882";
-        case "eth_call":
+        case "eth_call": {
+          const [{ to, data }] = params as [{ to: string; data: Hex }];
+          if (getAddress(to) !== getAddress(OFFICE)) throw new Error(`eth_call to ${to}, expected the office`);
+          const call = decodeFunctionData({ abi: CLAIM_ABI, data });
+          if (call.functionName !== "claim") throw new Error(`eth_call ${call.functionName}, expected claim`);
+          const args = JSON.stringify(call.args, (_, value) => (typeof value === "bigint" ? value.toString() : value));
+          if (args !== expected) throw new Error(`eth_call claim args ${args}, expected ${expected}`);
           if (revertData) throw Object.assign(new Error("execution reverted"), { code: 3, data: revertData });
           return "0x";
+        }
         case "eth_getTransactionCount":
           return "0x7";
         case "eth_getBlockByNumber":
