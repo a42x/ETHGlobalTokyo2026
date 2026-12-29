@@ -1,9 +1,9 @@
 import { createPublicClient, http } from "viem";
 import { describe, expect, it } from "vitest";
 import { gateVerifier, groth16Verifier } from "../src/verify";
-import proofHex from "./fixtures/proof.hex?raw";
-import secondProofHex from "./fixtures/second-proof.hex?raw";
-import inputsTxt from "./fixtures/inputs.txt?raw";
+import proofHex from "../../zk-age-verifier/fixtures/synthetic/proof.hex?raw";
+import secondProofHex from "../../zk-age-verifier/fixtures/synthetic/second-proof.hex?raw";
+import inputsTxt from "../../zk-age-verifier/fixtures/synthetic/inputs.txt?raw";
 
 // Real deployment on Polygon Amoy (zk-age-verifier/deployments/amoy.json).
 const VERIFIER_ADDRESS = "0x8b87ccb35a5f90f4ff963bf4b1bd6551a0aac078";
