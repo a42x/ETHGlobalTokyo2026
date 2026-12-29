@@ -17,7 +17,7 @@ The fixture proof is bound to the claim it was made for, so against a freshly cr
 
 ```sh
 id=<claim id from POST /claims>
-proof=$(tr -d '\n' < worker/test/fixtures/proof.hex)
+proof=$(tr -d '\n' < zk-age-verifier/fixtures/synthetic/proof.hex)
 curl -sS -X POST "http://127.0.0.1:8899/benefit-office/v1/claims/$id/proof" \
   -H 'content-type: application/json' \
   -d "{\"proof_type\":\"groth16\",\"proof\":\"$proof\",\"root_key_hash\":\"0xa5fad04a2d6cbb52ce03a55106a6e23be4fa4a771bb0bf81401833afc410b15e\",\"public_inputs\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\"]}"
@@ -30,6 +30,6 @@ Proves it works: the first is `HTTP 403 PROOF_REJECTED` with `public_inputs do n
 
 ## Gotchas
 
-- `fixtures/proof.hex` already starts with `0x`; do not prefix it twice.
+- `zk-age-verifier/fixtures/synthetic/proof.hex` already starts with `0x`; do not prefix it twice.
 - A `paid` answer needs an operator key with POL and a proof whose inputs match this claim's challenge, so it is not reachable from a fresh local claim. `worker/test/claims.test.ts` covers it with a mock verifier and payout, and `worker/test/verify.test.ts` proves the real gate accepts the fixture inside its time window.
 - `proof` must be 384 bytes and `root_key_hash` 32; the route rejects anything else as `INVALID_PROOF_FORMAT` before touching the chain.

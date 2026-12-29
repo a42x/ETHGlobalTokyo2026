@@ -5,7 +5,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-worker="$(cd "$here/../../.." && pwd)/worker"
+repo="$(cd "$here/../../.." && pwd)"
+worker="$repo/worker"
 port="${1:-8899}"
 base="http://127.0.0.1:$port"
 stamp="$(date +%Y%m%d-%H%M%S)"
@@ -77,7 +78,7 @@ call GET "/benefit-office/v1/claims/$id" 200
 say "submit a malformed proof (expect 400 INVALID_PROOF_FORMAT)"
 call POST "/benefit-office/v1/claims/$id/proof" 400 '{"proof_type":"groth16","proof":"0x12"}'
 say "submit the fixture proof, which is bound to another claim (expect 403 PROOF_REJECTED)"
-proof="$(tr -d '\n' < "$worker/test/fixtures/proof.hex")"
+proof="$(tr -d '\n' < "$repo/zk-age-verifier/fixtures/synthetic/proof.hex")"
 case "$proof" in 0x*) ;; *) proof="0x$proof" ;; esac
 call POST "/benefit-office/v1/claims/$id/proof" 403 "{\"proof_type\":\"groth16\",\"proof\":\"$proof\",\"root_key_hash\":\"0xa5fad04a2d6cbb52ce03a55106a6e23be4fa4a771bb0bf81401833afc410b15e\",\"public_inputs\":[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\"]}"
 say "chain read: is this wallet eligible (expect amount 500 and claimable)"
